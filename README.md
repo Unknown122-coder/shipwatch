@@ -362,6 +362,17 @@ Honest list of what this does not do:
 - **The overall band is a simplification.** DORA derives its clusters
   statistically; this takes the mean of the four band scores and rounds down.
   The dashboard says so rather than implying more rigour than there is.
+- **Trend buckets are UTC.** `$dateTrunc` is given no timezone, so a team east
+  of UTC will see an early-morning deploy counted in the previous day's bar, and
+  weeks start at Monday 00:00 UTC. Only the chart is affected — no metric
+  changes. Making it configurable would move every historical bar, so it is
+  documented rather than quietly switched to server-local time.
+- **The service-delete cascade is not transactional.** `?force=true` deletes
+  incidents, then deployments, then the service as three separate operations; a
+  failure in between would leave a service with only part of its history. A
+  multi-document transaction would fix it, but requires a replica set, and both
+  local setups documented above are standalone. Archiving a service instead of
+  deleting it would be the better design for history that feeds metrics.
 - **Tokens live in `localStorage`.** Simple and survives a reload, but a
   cross-site scripting bug could read one. httpOnly cookies with a refresh token
   would be the production answer.

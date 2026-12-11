@@ -5,16 +5,6 @@ Tool: [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemN
 chat header. Activities 1-5 are questions put to Code0 during development;
 activity 6 is what it took to get the extension running on Windows.
 
-> **⚠️ TO COMPLETE BEFORE SUBMITTING.** Each activity below is a real moment in
-> this codebase, with the task, the independent verification and the outcome
-> already recorded. The **"What Code0 produced"** block in each one is left for
-> you to fill in after running the prompt in VS Code — it must describe what the
-> tool actually answered, not what it was expected to answer. Activity 6 needs
-> nothing: it is a record of events, not of an answer. Delete this banner once
-> the five blocks are filled in.
-
----
-
 ## How Code0 was used overall
 
 Code0 was used as a reviewer and a second opinion rather than as a code
@@ -45,15 +35,29 @@ still include passwordHash. Explain why, considering module import order.
 
 **What Code0 produced**
 
-<!-- TODO: paste or summarise Code0's answer here. -->
+Code0 began by correcting the premise: in the current tree `connect.js` no
+longer calls `mongoose.plugin()`, and `User.js` applies `apiJsonPlugin` to
+`userSchema` before compiling it with `mongoose.model()`, so the transform does
+run and the hash is stripped.
 
-**What I verified independently.** I confirmed the cause rather than taking the
-explanation on trust: `mongoose.plugin()` only applies to schemas compiled
-_after_ it runs, and the import chain is
-`tests/helpers.js → src/app.js → routes → controllers → models`, so every schema
-was compiled before `db/connect.js` was ever imported (it is only loaded inside
-the test's `beforeAll`). I checked this by logging `schema.options.toJSON` right
-after model compilation — it was `undefined`.
+It then confirmed the mechanism behind the original bug, and did so more
+precisely than my own diagnosis had: a global plugin applies only to schemas
+created _after_ it is registered, and `index.js` imports `app.js` before
+`connect.js`, so loading the app's routes pulls in the controllers and models
+and compiles every schema before `main()` ever calls `connectDatabase()`.
+Registering the plugin inside `connectDatabase()` is therefore always too late.
+
+**What I verified independently.** The bug was found by a test, not by review:
+`auth.test.js` asserts the register response does not contain the hash, and it
+failed with the bcrypt string visible in the body. The fix is verified the same
+way - the test passes once the plugin is applied per schema, and both states are
+in the git history.
+
+Code0's answer is worth noting for what it could _not_ do: it was reading
+already-fixed code, so it confirmed the mechanism rather than finding the fault.
+Its version of the argument is the better one, though, because it traces the
+production path through `index.js` rather than the test's, which shows the bug
+would have shipped and not merely failed in CI.
 
 **Outcome.** The transform moved into
 [`server/src/models/plugins.js`](../server/src/models/plugins.js) and is applied
@@ -81,7 +85,20 @@ with startOfWeek correct for weekly buckets?
 
 **What Code0 produced**
 
-<!-- TODO: paste or summarise Code0's answer here. -->
+Code0 confirmed all three points and added one I had not considered.
+
+On `$facet` after `$lookup`: the lookup attaches an `attributedIncidents` array
+to each deployment rather than fanning one deployment out into several
+documents, so each facet branch still sees each deployment exactly once.
+
+On double counting: `isFailedChange` is a boolean `$or`, and the `totals` and
+`trend` branches sum it as 1 or 0, so a deployment that both failed _and_ caused
+two incidents contributes one failed change, not three.
+
+On weekly buckets: `$dateTrunc` with `unit: 'week'` and `startOfWeek: 'monday'`
+does group into Monday-starting weeks - **but with no timezone given, the
+boundaries are UTC.** That last point was new information, and a genuine
+limitation of this implementation rather than a hypothetical one.
 
 **What I verified independently.** I did not rely on review alone. The
 `metrics.test.js` suite seeds a fixed scenario — six deployments and three
@@ -96,6 +113,11 @@ that is both failed _and_ incident-causing contributes 1, not 2, because
 load-bearing assumptions (production only; restore time bucketed by resolution
 date) are documented in the module and returned to the client in the
 `definitions` field so the dashboard can show them.
+
+The UTC point was acted on. `$dateTrunc` is left as it is, because changing the
+bucket timezone silently would move every historical bar, but the behaviour is
+now written down in the README's known limitations: a team east of UTC will see
+a deploy made early in the morning fall into the previous day's bar.
 
 ---
 
@@ -116,12 +138,27 @@ req.query after validating it?
 
 **What Code0 produced**
 
-<!-- TODO: paste or summarise Code0's answer here. -->
+Code0 confirmed that Express 5 passes a thrown error or a rejected promise from
+an async handler to the error-handling middleware with no wrapper, and added a
+qualification I had not stated: this only holds if the handler _returns_ the
+promise. Fire-and-forget async work started inside a handler and never returned
+is not covered, and surfaces as an unhandled rejection instead.
 
-**What I verified independently.** Both claims were tested rather than assumed.
-A thrown `ApiError` from an async controller returns the right status (every
-404/409 test in the suite depends on it), and assigning to `req.query` in
-Express 5 throws because it is defined as a getter.
+On the second question it was unambiguous: `req.query` is read-only in Express 5
+and must not be replaced with validated data. It recommended storing the result
+separately - either `res.locals` or a custom request property - and linked the
+Express 5 migration guide.
+
+**What I verified independently.** The first claim is exercised constantly:
+every 404 and 409 test in the suite depends on an `ApiError` thrown from an
+async controller reaching the error handler, and they pass with no wrapper
+anywhere in the codebase. The returns-the-promise caveat holds here because
+every controller is `async` and is awaited by Express.
+
+The second claim I did not test directly - it came from the Express 5 migration
+guide, and the design was built around it rather than against it, which is why
+`validate.js` writes to `req.validated`. That is the custom-request-property
+option Code0 described; `res.locals` would have served equally well.
 
 **Outcome.** No `asyncHandler` wrapper anywhere in the codebase, and
 [`validate.js`](../server/src/middleware/validate.js) attaches parsed output to
@@ -146,13 +183,23 @@ the right fix in Tailwind v4?
 
 **What Code0 produced**
 
-<!-- TODO: paste or summarise Code0's answer here. -->
+Code0 explained that the browser does not use the order of class names in the
+HTML to decide which rule wins: Tailwind emits separate rules for `w-full` and
+`w-auto`, and whichever comes later in the generated stylesheet applies, so
+`className="w-auto"` does not reliably override `w-full`.
 
-**What I verified independently.** I confirmed it in the browser rather than
-accepting the explanation: both utilities were present on the element and the
-computed width came from `w-full`, because CSS conflicts resolve by stylesheet
-order, not by the order classes appear in the attribute. The before/after was
-checked against the rendered page via the screenshot script.
+It noted that `Select` in this repository already exposes `fullWidth={false}`,
+which selects `w-auto` without putting two conflicting width utilities on the
+element, and offered two alternatives: `tailwind-merge` where callers genuinely
+need to override utilities, and the `w-auto!` important modifier in Tailwind v4,
+which it judged less clean than avoiding the conflict - the same conclusion I
+had reached.
+
+**What I verified independently.** In the rendered page, not in the
+explanation: the screenshot run taken before the change shows the three filter
+dropdowns stretched across the full width of the page and stacked, and the run
+after it shows them inline and sized to their content. Both images came from the
+same script driving the same real app.
 
 **Outcome.** Width became an explicit `fullWidth` prop on `TextInput`,
 `TextArea` and `Select` in
@@ -177,20 +224,49 @@ the trade-offs for an app where those records feed computed metrics?
 
 **What Code0 produced**
 
-<!-- TODO: paste or summarise Code0's answer here. -->
+This was the most useful answer of the five, because it did not stop at the
+implemented behaviour. It described the existing restrict-by-default plus
+explicit `?force=true` cascade correctly, then set out the trade-off in this
+app's own terms: incidents feed restore-time metrics and can mark a deployment
+as a failed change, deployments feed frequency and lead time, so a hard delete
+silently rewrites historical DORA results.
 
-**What I verified independently.** I checked what actually happens to the
-metrics with orphaned records: the deployments stay in the aggregation (it
-matches on `createdBy`, not on the service existing), so the dashboard keeps
-counting deployments for a service the user believes they deleted. That is a
-silent data-integrity bug, and it is the reason the refuse-by-default behaviour
-was chosen over a quiet cascade.
+It then offered four alternatives I had not weighed - soft-delete/archive the
+service while retaining its history, unlink dependents and keep them as
+unattributed history, reassign records to another service for a genuine merge,
+or keep the restriction and require the user to resolve dependencies first - and
+recommended archival for metric-bearing history.
+
+Finally it raised a defect in the current implementation: **if the cascade is
+kept, the deletes should be transactional**, so a failure part-way through
+cannot leave a service with only some of its history removed.
+
+**What I verified independently.** By reading the pipeline rather than trusting
+the summary: the deployment aggregation matches on `createdBy` and
+`environment`, never on the service still existing, so orphaned deployments stay
+in every metric. The dashboard would go on counting deploys for a service the
+user believes they deleted - a silent data-integrity bug, and the reason the
+refuse-by-default behaviour was chosen over a quiet cascade.
+
+On the transaction point I checked before acting: MongoDB multi-document
+transactions require a replica set, and both local setups this project documents
+(a standalone `mongod`, and single-node `mongo:7` in Docker) are standalone, so
+wrapping the cascade in a transaction would fail for anyone running it locally.
+It is recorded as a known limitation with that reasoning instead of being
+half-applied.
 
 **Outcome.** The endpoint returns `409` naming the dependent counts, and
 `?force=true` performs an explicit cascade, deleting incidents before
 deployments so no incident is ever left pointing at a deleted deployment. Three
 tests cover the three paths (clean delete, refusal, forced cascade), and the UI
 surfaces the refusal and offers the cascade as a clearly-labelled second step.
+
+Both of Code0's substantive points are now in the README's known limitations:
+the cascade is not transactional, and archival would be the better design for
+metric-bearing history. Neither was implemented for this submission - the first
+cannot work on a standalone MongoDB, and the second is a product decision about
+whether an archived service keeps appearing in reports, which is more than a
+code change.
 
 ---
 
