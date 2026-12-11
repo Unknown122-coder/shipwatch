@@ -52,7 +52,13 @@ const pick = (items) => items[Math.min(items.length - 1, Math.floor(random() * i
  * Service profiles chosen so the dashboard shows a spread of DORA bands
  * rather than four identical rows: Payments ships often with short lead
  * times (elite-ish), Email Worker ships rarely after long waits (low).
+ *
+ * The services are fictional, so `repoUrl` points at this project's own
+ * repository rather than at a plausible-looking URL. A placeholder like
+ * `github.com/example/payments-api` renders as a working link and then
+ * 404s when anyone actually clicks it, which looks like a broken feature.
  */
+const DEMO_REPO_URL = 'https://github.com/Unknown122-coder/shipwatch';
 const SERVICE_PROFILES = [
   {
     name: 'Payments API',
@@ -60,7 +66,7 @@ const SERVICE_PROFILES = [
     team: 'Core Platform',
     tier: 'critical',
     description: 'Card authorisation, refunds and payout scheduling.',
-    repoUrl: 'https://github.com/example/payments-api',
+    repoUrl: DEMO_REPO_URL,
     deploysPerWeek: 9,
     leadTimeHours: [1, 8],
     failureRate: 0.08,
@@ -71,7 +77,7 @@ const SERVICE_PROFILES = [
     team: 'Growth',
     tier: 'critical',
     description: 'Customer-facing checkout funnel (React).',
-    repoUrl: 'https://github.com/example/checkout-web',
+    repoUrl: DEMO_REPO_URL,
     deploysPerWeek: 5,
     leadTimeHours: [6, 40],
     failureRate: 0.14,
@@ -82,7 +88,7 @@ const SERVICE_PROFILES = [
     team: 'Discovery',
     tier: 'high',
     description: 'Product search index and query API.',
-    repoUrl: 'https://github.com/example/search-service',
+    repoUrl: DEMO_REPO_URL,
     deploysPerWeek: 2,
     leadTimeHours: [24, 120],
     failureRate: 0.1,
@@ -93,7 +99,7 @@ const SERVICE_PROFILES = [
     team: 'Core Platform',
     tier: 'standard',
     description: 'Transactional email queue consumer.',
-    repoUrl: 'https://github.com/example/email-worker',
+    repoUrl: DEMO_REPO_URL,
     deploysPerWeek: 0.5,
     leadTimeHours: [120, 500],
     failureRate: 0.05,
