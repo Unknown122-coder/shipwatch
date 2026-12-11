@@ -1,13 +1,17 @@
 # AI development activity log — Code0
 
-Tool: [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) (`frigga.code0`)
+Tool: [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0)
+(`frigga.code0`, v2.3.0), with **GitHub Copilot** selected as the provider in the
+chat header. Activities 1-5 are questions put to Code0 during development;
+activity 6 is what it took to get the extension running on Windows.
 
 > **⚠️ TO COMPLETE BEFORE SUBMITTING.** Each activity below is a real moment in
 > this codebase, with the task, the independent verification and the outcome
 > already recorded. The **"What Code0 produced"** block in each one is left for
 > you to fill in after running the prompt in VS Code — it must describe what the
-> tool actually answered, not what it was expected to answer. Delete this banner
-> once the five blocks are filled in.
+> tool actually answered, not what it was expected to answer. Activity 6 needs
+> nothing: it is a record of events, not of an answer. Delete this banner once
+> the five blocks are filled in.
 
 ---
 
@@ -189,6 +193,63 @@ tests cover the three paths (clean delete, refusal, forced cascade), and the UI
 surfaces the refusal and offers the cascade as a clearly-labelled second step.
 
 ---
+
+---
+
+## 6. Getting Code0 to run on Windows (two integration bugs)
+
+**Context.** Before any of the above could be asked, the extension had to work.
+Two of its three provider paths failed on this machine, and the third was the
+one that ended up being used. All three error messages were accurate enough to
+act on, which is worth saying — most tools fail here with a stack trace.
+
+**Bug 1 — the Codex provider refused to start.**
+
+```
+Codex: error creating thread: failed to prepare fs sandbox: failed to prepare
+Windows sandbox: windows unelevated restricted-token sandbox cannot enforce
+deny-read restrictions directly; refusing to run unsandboxed
+```
+
+Not a Code0 bug, and not a bug in this project — it is the Codex CLI declining
+to run with weaker isolation than it was told to use. The cause was a stale
+`[windows] sandbox = "unelevated"` key in `~/.codex/config.toml` left over from
+an earlier setup, which pins Codex to a sandbox it cannot construct without
+elevation.
+
+_Verified:_ setting `sandbox_mode` alone changed nothing — proof that the
+`[windows]` key, not the sandbox mode, was deciding. Commenting that key out let
+a session initialise (`sandbox: read-only` in the session header, no refusal).
+Codex CLI on this machine had been broken for every project, not just this one.
+
+**Bug 2 — the Codex binary could not be spawned.**
+
+```
+Codex was found at /c/Users/Akmal/AppData/Roaming/npm/codex, but CodeZero could
+not start it: spawn ... ENOENT
+```
+
+This one is a real Code0 bug. `npm install -g` on Windows writes three launchers
+for one CLI — an extension-less shell script, a `.cmd` and a `.ps1` — and Code0
+picked the extension-less one, which Windows cannot execute. `ENOENT` is
+misleading: the file exists, it just is not runnable as a Windows program.
+
+_Verified:_ `codex.cmd --version` returns `codex-cli 0.154.0`, while the bare
+`codex` file only runs under a POSIX shell such as Git Bash — which is exactly
+why it looks fine when tested in a terminal and fails when spawned. Pointing
+Code0 at `codex.cmd` via its own "Locate a CLI…" menu fixed it. Code0's CLI
+discovery should prefer the `.cmd` launcher on Windows.
+
+**Bug 3 — the Claude provider reported its tools as unattached.** Code0
+suggested the local Claude Code CLI was too old to report its MCP servers. That
+was correct: 2.1.269 installed against 2.1.341 current.
+
+**Outcome.** GitHub Copilot was selected as the provider in Code0 and worked
+first time, which is how activities 1-5 were run. The Codex CLI config was
+repaired along the way and left in its default `read-only` sandbox. Two pieces
+of feedback worth passing back to the Code0 team: prefer `.cmd` when discovering
+an npm-installed CLI on Windows, and consider surfacing a provider's
+prerequisite-version check before the first message rather than after it.
 
 ## What I would not hand to an AI tool again
 
