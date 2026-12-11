@@ -8,6 +8,8 @@ lead time for changes, change failure rate, and time to restore service.
 Built with the MERN stack (MongoDB, Express, React, Node) as a technical
 assessment for Frigga Cloud.
 
+[![CI](https://github.com/Unknown122-coder/shipwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/Unknown122-coder/shipwatch/actions/workflows/ci.yml)
+
 ![ShipWatch dashboard](docs/screenshots/02-dashboard.png)
 
 ---
