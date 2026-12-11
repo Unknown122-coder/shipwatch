@@ -1,0 +1,23 @@
+node_modules/
+dist/
+build/
+coverage/
+
+# Secrets - only .env.example is committed
+.env
+.env.local
+.env.*.local
+
+# Data directory created by `npm run db:local`
+server/.local-mongo/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

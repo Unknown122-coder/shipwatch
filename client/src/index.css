@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+/**
+ * Design tokens.
+ *
+ * Colours are not picked by eye: the chart surfaces, ink and the two chart
+ * series come from a palette validated for colour-vision deficiency and for
+ * contrast against the dark surface they are drawn on. The severity ramp is a
+ * single-hue ordinal scale (sev1 lightest, sev4 darkest) because severity is
+ * ordered, not categorical.
+ *
+ * The app commits to one dark theme rather than supporting both: it is a
+ * console that sits on a second monitor all day.
+ */
+@theme {
+  --color-plane: #0d0d0d;
+  --color-surface: #1a1a19;
+  --color-raised: #222221;
+  --color-ink: #ffffff;
+  --color-ink-2: #c3c2b7;
+  --color-muted: #898781;
+  --color-grid: #2c2c2a;
+  --color-line: #383835;
+
+  /* Chart series - validated adjacent pair on the dark surface. */
+  --color-series-1: #3987e5;
+  --color-series-2: #e66767;
+
+  /* Status - always shipped with a text label, never colour alone. */
+  --color-good: #0ca30c;
+  --color-warning: #fab219;
+  --color-serious: #ec835a;
+  --color-critical: #d03b3b;
+
+  /* Ordinal severity ramp, sev1 (worst) -> sev4. */
+  --color-sev1: #9ec5f4;
+  --color-sev2: #6da7ec;
+  --color-sev3: #3987e5;
+  --color-sev4: #1c5cab;
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-plane);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Columns of figures only line up with tabular digits. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus ring that is visible on every surface in the app. */
+:focus-visible {
+  outline: 2px solid var(--color-series-1);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-plane);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-line);
+  border-radius: 999px;
+}

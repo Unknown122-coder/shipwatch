@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install server dependencies
+        run: npm install --prefix server
+
+      - name: Install client dependencies
+        run: npm install --prefix client
+
+      - name: Install root dependencies
+        run: npm install
+
+      - name: Check formatting
+        run: npm run format:check
+
+      # The suite starts its own in-memory MongoDB, so no service container
+      # is needed here.
+      - name: Run API tests
+        run: npm test --prefix server
+
+      - name: Build the client
+        run: npm run build --prefix client

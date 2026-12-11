@@ -1,0 +1,26 @@
+# MongoDB for local development.
+#
+#   docker compose up -d
+#
+# Gives the API the connection string already set in server/.env.example:
+#   mongodb://127.0.0.1:27017/shipwatch
+#
+# Only the database runs here. The API and the React dev server are started
+# with npm so they keep hot reload, which is what you want while developing.
+services:
+  mongo:
+    image: mongo:7
+    container_name: shipwatch-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mongo-data:
